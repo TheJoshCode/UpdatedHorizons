@@ -964,6 +964,8 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		
 		if (isGrassBlock
 			|| lowercaseSerialString.contains("grass_slab")
+			|| lowercaseSerialString.contains("podzol")
+			|| lowercaseSerialString.contains("mycelium")
 			)
 		{
 			return EDhApiBlockMaterial.GRASS;
@@ -982,8 +984,6 @@ public class BlockStateWrapper implements IBlockStateWrapper
 			lowercaseSerialString.contains("dirt")
 			|| lowercaseSerialString.contains("gravel")
 			|| lowercaseSerialString.contains("mud")
-			|| lowercaseSerialString.contains("podzol")
-			|| lowercaseSerialString.contains("mycelium")
 			)
 		{
 			return EDhApiBlockMaterial.DIRT;
@@ -1028,7 +1028,9 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		isNetherRack = blockState.is(BlockTags.BASE_STONE_NETHER);
 		#endif
 		
-		if (isNetherRack)
+		if (isNetherRack
+			|| lowercaseSerialString.contains("nylium")
+			)
 		{
 			return EDhApiBlockMaterial.NETHER_STONE;
 		}
