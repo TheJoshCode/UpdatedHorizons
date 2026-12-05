@@ -469,8 +469,10 @@ public class ClientLevelWrapper implements IClientLevelWrapper
 	{
 		#if MC_VER <= MC_1_12_2
 		return this.level.getSeed();
-		#else
+		#elif MC_VER <= MC_26_3_0
 		return this.level.getBiomeManager().biomeZoomSeed;
+		#else
+		return this.level.uncachedBiomeResolver.biomeZoomSeed;
 		#endif
 	}
 	

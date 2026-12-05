@@ -10,14 +10,20 @@ public class RenderPipelineBuilderWrapper {}
 import com.mojang.blaze3d.pipeline.*;
 import com.mojang.blaze3d.platform.PolygonMode;
 import com.mojang.blaze3d.shaders.UniformType;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.resources.Identifier;
 #else
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.renderpearl.api.textures.*;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import net.minecraft.resources.Identifier;
+#endif
+
+#if MC_VER <= MC_26_2_0
+import com.mojang.blaze3d.vertex.VertexFormat;
+#elif MC_VER <= MC_26_3_0
+import com.mojang.renderpearl.api.vertex.VertexFormat;
+#else
+import com.mojang.blaze3d.vertex.VertexFormat;
 #endif
 
 #if MC_VER <= MC_1_21_11
@@ -45,7 +51,7 @@ public class RenderPipelineBuilderWrapper
 	private static final ClassLoader CLASS_LOADER = RenderPipelineBuilderWrapper.class.getClassLoader();
 	
 	
-	private final RenderPipeline.Builder blazePipelineBuilder;
+	private final RenderPipelSine.Builder blazePipelineBuilder;
 	
 	// variables for specific builder options should be put next to their builder methods for simpler organization
 	

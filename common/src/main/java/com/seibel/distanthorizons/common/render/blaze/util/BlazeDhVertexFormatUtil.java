@@ -18,8 +18,11 @@ import com.mojang.blaze3d.vertex.VertexFormatElement;
 #elif MC_VER <= MC_26_2_0
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.mojang.blaze3d.GpuFormat;
-#else
+#elif MC_VER <= MC_26_3_0
 import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.renderpearl.api.GpuFormat;
+#else
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.mojang.renderpearl.api.GpuFormat;
 #endif
 
