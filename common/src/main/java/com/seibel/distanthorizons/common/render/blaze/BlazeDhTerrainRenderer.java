@@ -192,8 +192,14 @@ public class BlazeDhTerrainRenderer implements IDhApiTerrainRenderer
 		
 		if (Config.Client.Advanced.Graphics.enableAntiAliasing.get())
 		{
-			this.frameIndexMod8++;
-			this.frameIndexMod8 %= 8;
+			// only advance once per frame (the opaque pass is always rendered first),
+			// otherwise each terrain pass would be jittered differently
+			// and the jitter sequence would skip indices
+			if (renderPass == EDhApiTerrainRenderPass.OPAQUE)
+			{
+				this.frameIndexMod8++;
+				this.frameIndexMod8 %= 8;
+			}
 		}
 		else
 		{

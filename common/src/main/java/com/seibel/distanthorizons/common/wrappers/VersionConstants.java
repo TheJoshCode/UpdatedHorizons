@@ -123,6 +123,17 @@ public class VersionConstants implements IVersionConstants
 		#endif
 	}
 	
+	@Override
+	public boolean getOpenGlRenderingEngineSupported()
+	{
+		#if MC_VER <= MC_26_3_0
+		return true;
+		#else
+		// OpenGL is removed in favor of using Blaze3D for use with Vulkan
+		return false;
+		#endif
+	}
+	
 	//endregion
 	
 	

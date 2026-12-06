@@ -418,13 +418,22 @@ public class MinecraftRenderWrapper implements IMinecraftRenderWrapper
 			MC.deltaTracker,
 			darkenAmount,
 			MC.level);
-		#else
+		#elif MC_VER <= MC_26_3_0
 		FogData fogData = mcFogRenderer.setupFog(
 			camera,
 			MC.options.getEffectiveRenderDistance(),
 			MC.deltaTracker,
 			darkenAmount,
 			MC.level);
+		Vector4f colorValues = fogData.color;
+		#else
+		FogData fogData = mcFogRenderer.setupFog(
+			camera,
+			MC.options.getEffectiveRenderDistance(),
+			MC.deltaTracker,
+			darkenAmount,
+			MC.level,
+			false); // should create boss fog
 		Vector4f colorValues = fogData.color;
 		#endif
 		
@@ -662,7 +671,7 @@ public class MinecraftRenderWrapper implements IMinecraftRenderWrapper
 		return this.getRenderTarget().getDepthTextureId();
 		#else
 		try
-		{		
+		{
 			GlTexture glTexture = (GlTexture) this.getRenderTarget().getDepthTexture();
 			if (glTexture == null)
 			{
@@ -828,8 +837,28 @@ public class MinecraftRenderWrapper implements IMinecraftRenderWrapper
 		boolean isBlind = this.playerHasBlindingEffect();
 		return !cameraNotInFluid || isBlind;
 		
-		#else
+		#elif MC_VER <= MC_26_3_0
 		boolean cameraNotInFluid = MC.gameRenderer.mainCamera().getFluidInCamera() == FogType.NONE;
+		if(cameraNotInFluid)
+		{
+			String fluidAtCamera = BuiltInRegistries.FLUID.getKey(
+					MC.level.getFluidState(
+						MC.gameRenderer.mainCamera().blockPosition()
+					).getType())
+				.toString();
+			boolean isNotAtVanillaFluid =!
+				(
+					fluidAtCamera.equals("minecraft:water")
+						|| fluidAtCamera.equals("minecraft:lava")
+				)
+				&& !fluidAtCamera.equals("minecraft:empty");
+			cameraNotInFluid =! (cameraNotInFluid && isNotAtVanillaFluid);
+		}
+		boolean isBlind = this.playerHasBlindingEffect();
+		return !cameraNotInFluid || isBlind;
+		
+		#else
+		boolean cameraNotInFluid = MC.gameRenderer.mainCamera().calculateFogType() == FogType.NONE;
 		if(cameraNotInFluid)
 		{
 			String fluidAtCamera = BuiltInRegistries.FLUID.getKey(

@@ -60,6 +60,11 @@ import com.seibel.distanthorizons.core.logging.DhLoggerBuilder;
 import com.seibel.distanthorizons.core.util.RenderUtil;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiFarFadeRenderer;
 
+#if MC_VER <= MC_26_3_0
+#else
+import com.seibel.distanthorizons.common.render.blaze.apply.BlazeDhMcCompositeRenderer;
+#endif
+
 /**
  * Fades out DH's far clip plane
  */
@@ -155,7 +160,14 @@ public class BlazeDhFarFadeRenderer implements IDhApiFarFadeRenderer
 		}
 		
 		
+		// create data //
 		
+		float dhFarClipDistance = RenderUtil.getFarClipPlaneDistanceInBlocks();
+		float fadeStartDistance = dhFarClipDistance * 0.5f;
+		float fadeEndDistance = dhFarClipDistance * 0.9f;
+		
+		
+		#if MC_VER <= MC_26_3_0
 		// textures
 		this.dhFadeColorTextureWrapper.tryCreateOrResizeToScreenSize();
 		this.mcColorTextureViewWrapper.tryWrap(MinecraftRenderWrapper.INSTANCE.getRenderTarget().getColorTexture());
@@ -163,13 +175,6 @@ public class BlazeDhFarFadeRenderer implements IDhApiFarFadeRenderer
 		this.dhFadeDepthTextureWrapper.tryCreateOrResizeToScreenSize();
 		
 		{
-			// create data //
-			
-			float dhFarClipDistance = RenderUtil.getFarClipPlaneDistanceInBlocks();
-			float fadeStartDistance = dhFarClipDistance * 0.5f;
-			float fadeEndDistance = dhFarClipDistance * 0.9f;
-			
-			
 			// upload data //
 			this.fragUniformBufferWrapper
 				.putFloat(fadeStartDistance) // uStartFadeBlockDistance
@@ -183,6 +188,16 @@ public class BlazeDhFarFadeRenderer implements IDhApiFarFadeRenderer
 		
 		this.renderFadeToTexture();
 		BlazeDhCopyRenderer.INSTANCE.render(this.dhFadeColorTextureWrapper, BlazeDhMetaRenderer.INSTANCE.dhColorTextureWrapper);
+
+		#else
+		
+		// MC 26.4 renders the sky inside its main render pass,
+		// so at this point MC's color texture still contains the last frame.
+		// Instead of mixing with MC's color here, the fade is applied
+		// via blending when DH is composited into MC's render pass.
+		BlazeDhMcCompositeRenderer.INSTANCE.enableFarFade(fadeStartDistance, fadeEndDistance);
+		
+		#endif
 		
 	}
 	

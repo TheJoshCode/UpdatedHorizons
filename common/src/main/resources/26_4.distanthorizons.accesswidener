@@ -10,6 +10,7 @@ accessible field net/minecraft/world/level/biome/BiomeManager biomeZoomSeed J
 accessible method net/minecraft/client/renderer/GameRenderer getFov (Lnet/minecraft/client/Camera;FZ)F
 accessible field net/minecraft/client/Minecraft deltaTracker Lnet/minecraft/client/DeltaTracker$Timer;
 accessible field net/minecraft/client/renderer/LevelRenderer level Lnet/minecraft/client/multiplayer/ClientLevel;
+accessible method net/minecraft/client/Camera calculateFogType ()Lnet/minecraft/world/level/material/FogType;
 
 
 # used for grabbing vanilla rendered chunks
@@ -50,10 +51,15 @@ accessible field net/minecraft/client/gui/layouts/HeaderAndFooterLayout headerFr
 accessible field net/minecraft/client/gui/layouts/FrameLayout children Ljava/util/List;
 accessible class net/minecraft/client/gui/layouts/FrameLayout$ChildContainer
 accessible field net/minecraft/client/gui/layouts/LinearLayout wrapped Lnet/minecraft/client/gui/layouts/GridLayout;
-accessible method net/minecraft/client/gui/components/debug/DebugScreenEntries register (Ljava/lang/String;Lnet/minecraft/client/gui/components/debug/DebugScreenEntry;)Lnet/minecraft/resources/Identifier;
 
 # hacky stuff
 accessible field net/minecraft/util/ThreadingDetector lock Ljava/util/concurrent/Semaphore;
 mutable field net/minecraft/util/ThreadingDetector lock Ljava/util/concurrent/Semaphore;
+
+# OpenGL
+accessible class com/mojang/renderpearl/backend/opengl/GlTexture
+accessible field com/mojang/renderpearl/frontend/FrontendGpuDevice backend Lcom/mojang/renderpearl/backend/api/GpuDeviceBackend;
+# GlStateManager is an instance owned by GlDevice as of 26.4
+accessible class com/mojang/renderpearl/backend/opengl/GlDevice
 
 

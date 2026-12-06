@@ -3,7 +3,6 @@ package com.seibel.distanthorizons.common;
 import com.seibel.distanthorizons.api.enums.config.EDhApiRenderingEngine;
 import com.seibel.distanthorizons.api.enums.config.quickOptions.EDhApiThreadPreset;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiTransparency;
-import com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiGeneratorPlan;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiAfterDhInitEvent;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeDhInitEvent;
 import com.seibel.distanthorizons.common.commands.CommandInitializer;
@@ -473,17 +472,23 @@ public abstract class AbstractModInitializer
 		//region
 		
 		IIrisAccessor iris = ModAccessorInjector.INSTANCE.get(IIrisAccessor.class);
-		if (iris != null
-			// only check if Iris only supports OpenGL
-			&& !iris.supportsMultiBackend())
+		if (iris != null)
 		{
-			// get the currently selected rendering API
-			EDhApiRenderingEngine renderEngine = Config.Client.Advanced.Graphics.Experimental.renderingEngine.get();
+			//===============================//
+			// Only blaze 3D supported check //
+			//===============================//
+			//region
 			
-			// Iris only supports native OpenGL
-			if (renderEngine == EDhApiRenderingEngine.BLAZE_3D)
+			#if MC_VER <= MC_26_3_0
+			// all older versions support raw OpenGL
+			#else
+			// MC 26.4+ only support DH's Blaze3D renderer, 
+			// meaning Iris has to provide their own DH render definition (done in Iris 1.12) 
+			if (!iris.supportsMultiBackend())
 			{
-				String irisUnsupportedMessage = "Iris doesn't support DH when using the ["+ EDhApiRenderingEngine.BLAZE_3D+"] rendering engine, this will need to be fixed on Iris end. As a temporary fix please change the rendering engine to ["+ EDhApiRenderingEngine.OPEN_GL+"] or ["+ EDhApiRenderingEngine.AUTO+"] in the DH config file.";
+				// this shouldn't happen since only Iris 1.12 is available for this MC version,
+				// but just in case
+				String irisUnsupportedMessage = "This Iris version only supports DH's [" + EDhApiRenderingEngine.OPEN_GL + "] rendering engine, which isn't available for this Minecraft version. Please update to a newer version of Iris.";
 				LOGGER.fatal(irisUnsupportedMessage);
 				NativeDialogUtil.showDialog(ModInfo.READABLE_NAME, irisUnsupportedMessage, "ok", "error");
 				
@@ -492,16 +497,49 @@ public abstract class AbstractModInitializer
 				String exceptionError = "Distant Horizons conditional mod config Exception";
 				mc.crashMinecraft(errorMessage, new Exception(exceptionError));
 			}
-			else if (renderEngine == EDhApiRenderingEngine.AUTO)
+			#endif
+			
+			//endregion
+			
+			
+			
+			//=============================//
+			// only OpenGL supported check //
+			//=============================//
+			//region
+			
+			if (!iris.supportsMultiBackend()
+				// MC 26.4+ only supports Blaze3D
+				&& versionConstants.getOpenGlRenderingEngineSupported())
 			{
-				Config.Client.Advanced.Graphics.Experimental.renderingEngine.setApiValue(EDhApiRenderingEngine.OPEN_GL, ModInfo.READABLE_NAME + " / " + IIrisAccessor.READABLE_NAME);
+				// get the currently selected rendering API
+				EDhApiRenderingEngine renderEngine = Config.Client.Advanced.Graphics.Experimental.renderingEngine.get();
 				
-				EDhApiRenderingEngine recommendedEngine = versionConstants.getDefaultRenderingEngine();
-				if (recommendedEngine != EDhApiRenderingEngine.OPEN_GL)
+				// Iris only supports native OpenGL
+				if (renderEngine == EDhApiRenderingEngine.BLAZE_3D)
 				{
-					LOGGER.warn("Changing Distant Horizons' rendering engine to [" + EDhApiRenderingEngine.OPEN_GL + "] to allow for Iris rendering. This renderer will be unavailable once Minecraft moves to Vulkan and must be fixed on Iris' end.");
+					String irisUnsupportedMessage = "Iris doesn't support DH when using the ["+ EDhApiRenderingEngine.BLAZE_3D+"] rendering engine, this will need to be fixed on Iris end. As a temporary fix please change the rendering engine to ["+ EDhApiRenderingEngine.OPEN_GL+"] or ["+ EDhApiRenderingEngine.AUTO+"] in the DH config file.";
+					LOGGER.fatal(irisUnsupportedMessage);
+					NativeDialogUtil.showDialog(ModInfo.READABLE_NAME, irisUnsupportedMessage, "ok", "error");
+					
+					IMinecraftClientWrapper mc = SingletonInjector.INSTANCE.get(IMinecraftClientWrapper.class);
+					String errorMessage = "loading Distant Horizons. "+irisUnsupportedMessage;
+					String exceptionError = "Distant Horizons conditional mod config Exception";
+					mc.crashMinecraft(errorMessage, new Exception(exceptionError));
+				}
+				else if (renderEngine == EDhApiRenderingEngine.AUTO)
+				{
+					Config.Client.Advanced.Graphics.Experimental.renderingEngine.setApiValue(EDhApiRenderingEngine.OPEN_GL, ModInfo.READABLE_NAME + " / " + IIrisAccessor.READABLE_NAME);
+					
+					EDhApiRenderingEngine recommendedEngine = versionConstants.getDefaultRenderingEngine();
+					if (recommendedEngine != EDhApiRenderingEngine.OPEN_GL)
+					{
+						LOGGER.warn("Changing Distant Horizons' rendering engine to [" + EDhApiRenderingEngine.OPEN_GL + "] to allow for Iris rendering.");
+					}
 				}
 			}
+			
+			//endregion
 		}
 		
 		//endregion

@@ -52,7 +52,7 @@ import net.minecraft.block.properties.IProperty;
 import net.minecraftforge.fluids.IFluidBlock;
 import net.minecraftforge.fluids.BlockFluidBase;
 import net.minecraftforge.fluids.BlockFluidFinite;
-#else
+#elif MC_VER <= MC_26_3_0
 import net.minecraft.tags.BlockTags;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.BeaconBeamBlock;
@@ -62,6 +62,19 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+#else
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.BeaconBeamBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 #endif
@@ -74,6 +87,7 @@ import java.util.stream.Stream;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 #if MC_VER == MC_1_16_5 || MC_VER == MC_1_17_1
@@ -573,8 +587,10 @@ public class BlockStateWrapper implements IBlockStateWrapper
 				{
 					#if MC_VER <= MC_1_19_4
 					colorInt = ((BeaconBeamBlock) block).getColor().getMaterialColor().col;
-					#else
+					#elif MC_VER <= MC_26_3_0
 					colorInt = ((BeaconBeamBlock) block).getColor().getMapColor().col;
+					#else
+					colorInt = ((BeaconBeamBlock) block).getColor();
 					#endif
 					
 					beaconTintColor = ColorUtil.toColorObjRGB(colorInt);
@@ -891,15 +907,19 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		isWoodSoundingBlock = blockState.getBlock().stepSound == Block.soundTypeWood;
 		#elif MC_VER <= MC_1_12_2
 		isWoodSoundingBlock = blockState.getBlock().getSoundType() == SoundType.WOOD;
-		#else 
+		#elif MC_VER <= MC_26_3_0
 		isWoodSoundingBlock = blockState.getSoundType() == SoundType.WOOD;
+		#else
+		isWoodSoundingBlock = hasBlockSoundSet(blockState, BlockSoundSets.WOOD);
 		#endif
 		
 		boolean isCherryWood;
 		#if MC_VER <= MC_1_19_2
 		isCherryWood = false;
-		#else
+		#elif MC_VER <= MC_26_3_0
 		isCherryWood = blockState.getSoundType() == SoundType.CHERRY_WOOD;
+		#else
+		isCherryWood = hasBlockSoundSet(blockState, BlockSoundSets.CHERRY_WOOD);
 		#endif
 		
 		if (isWoodSoundingBlock
@@ -924,8 +944,10 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		isMetalSoundingBlock = blockState.getBlock().stepSound == Block.soundTypeMetal;
 		#elif MC_VER <= MC_1_12_2
 		isMetalSoundingBlock = blockState.getBlock().getSoundType() == SoundType.METAL;
-		#else
+		#elif MC_VER <= MC_26_3_0
 		isMetalSoundingBlock = blockState.getSoundType() == SoundType.METAL;
+		#else
+		isMetalSoundingBlock = hasBlockSoundSet(blockState, BlockSoundSets.METAL);
 		#endif
 		
 		boolean isCopperSounding;
@@ -933,11 +955,16 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		isCopperSounding = false;
 		#elif MC_VER <= MC_1_20_2
 		isCopperSounding = blockState.getSoundType() == SoundType.COPPER;
-		#else
+		#elif MC_VER <= MC_26_3_0
 		isCopperSounding
 		    = blockState.getSoundType() == SoundType.COPPER
 				|| blockState.getSoundType() == SoundType.COPPER_BULB
 				|| blockState.getSoundType() == SoundType.COPPER_GRATE;
+		#else
+		isCopperSounding
+		    = hasBlockSoundSet(blockState, BlockSoundSets.COPPER)
+				|| hasBlockSoundSet(blockState, BlockSoundSets.COPPER_BULB)
+				|| hasBlockSoundSet(blockState, BlockSoundSets.COPPER_GRATE);
 		#endif
 		
 		if (isMetalSoundingBlock
@@ -998,15 +1025,27 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		//===========//
 		//region
 		
-		#if MC_VER >= MC_1_17_1
+		#if MC_VER <= MC_1_16_5
+		#elif MC_VER <= MC_26_3_0
 		if (blockState.getSoundType() == SoundType.DEEPSLATE
 			|| blockState.getSoundType() == SoundType.DEEPSLATE_BRICKS
 			|| blockState.getSoundType() == SoundType.DEEPSLATE_TILES
 			|| blockState.getSoundType() == SoundType.POLISHED_DEEPSLATE
-			|| lowercaseSerialString.contains("deepslate") )
+			|| lowercaseSerialString.contains("deepslate") 
+			)
 		{
 			return EDhApiBlockMaterial.DEEPSLATE;
-		} 
+		}
+		#else
+		if (hasBlockSoundSet(blockState, BlockSoundSets.DEEPSLATE)
+			|| hasBlockSoundSet(blockState, BlockSoundSets.DEEPSLATE_BRICKS)
+			|| hasBlockSoundSet(blockState, BlockSoundSets.DEEPSLATE_TILES)
+			|| hasBlockSoundSet(blockState, BlockSoundSets.POLISHED_DEEPSLATE)
+			|| lowercaseSerialString.contains("deepslate") 
+			)
+		{
+			return EDhApiBlockMaterial.DEEPSLATE;
+		}
 		#endif
 		
 		//endregion
@@ -1076,6 +1115,20 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		
 		return EDhApiBlockMaterial.UNKNOWN;
 	}
+	#if MC_VER <= MC_26_3_0
+	#else
+	private static boolean hasBlockSoundSet(@NotNull BlockState blockState, ResourceKey<BlockSoundSet> desiredState)
+	{
+		Optional<ResourceKey<BlockSoundSet>> sounds = blockState.getSounds();
+		if (sounds.isEmpty())
+		{
+			return false;
+		}
+		
+		return sounds.get().equals(desiredState);
+	}
+	#endif
+	
 	
 	#if MC_VER <= MC_1_12_2
 	private static int calculateOpacity(@Nullable IBlockState blockState, boolean isAir, boolean isLiquid)

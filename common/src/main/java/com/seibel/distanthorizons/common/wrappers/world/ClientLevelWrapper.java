@@ -472,7 +472,8 @@ public class ClientLevelWrapper implements IClientLevelWrapper
 		#elif MC_VER <= MC_26_3_0
 		return this.level.getBiomeManager().biomeZoomSeed;
 		#else
-		return this.level.uncachedBiomeResolver.biomeZoomSeed;
+		// TODO MC 26.4 removed the hashed seed from CommonPlayerSpawnInfo
+		return 0;
 		#endif
 	}
 	
