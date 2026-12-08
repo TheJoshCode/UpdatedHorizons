@@ -883,6 +883,12 @@ public class LWJGL3Service implements ILWJGLService
 		return GL30C.glGetFramebufferAttachmentParameteri(target, attachment, pname);
 	}
 	
+	@Override
+	public void glReadPixels(int x, int y, int width, int height, int format, int type, long pixels)
+	{
+		GL11C.glReadPixels(x, y, width, height, format, type, pixels);
+	}
+	
 	// ===================== STATE OPERATIONS =====================
 
     @Override

@@ -1090,6 +1090,12 @@ public class LWJGL2Service implements ILWJGLService
 		return GL30.glGetFramebufferAttachmentParameteri(target, attachment, pname);
 	}
 	
+	@Override
+	public void glReadPixels(int x, int y, int width, int height, int format, int type, long pixels)
+	{
+		GL11.glReadPixels(x, y, width, height, format, type, pixels);
+	}
+	
 	// ===================== STATE OPERATIONS =====================
 	
 	@Override

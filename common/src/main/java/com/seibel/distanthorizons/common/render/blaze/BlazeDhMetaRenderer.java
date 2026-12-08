@@ -82,7 +82,10 @@ public class BlazeDhMetaRenderer implements IDhApiMetaRenderer
 	}
 	
 	@Override
-	public void runRenderPassCleanup(DhApiRenderParam renderParams) {}
+	public void runRenderPassCleanup(DhApiRenderParam renderParams)
+	{
+		BlazeDhCrosshairDepthReader.INSTANCE.tryRead(this.dhDepthTextureWrapper, renderParams);
+	}
 	
 	@Override
 	public void copyToMcTexture(DhApiRenderParam renderParams)

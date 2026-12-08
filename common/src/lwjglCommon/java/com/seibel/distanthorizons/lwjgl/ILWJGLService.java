@@ -219,6 +219,7 @@ public interface ILWJGLService
 	void glFramebufferTexture2D(int target, int attachment, int textarget, int texture, int level);
 	void glFramebufferTexture(int target, int attachment, int texture, int level);
 	int glGetFramebufferAttachmentParameteri(int target, int attachment, int pname);
+	void glReadPixels(int x, int y, int width, int height, int format, int type, long pixels);
 	
 	//endregion
 	
