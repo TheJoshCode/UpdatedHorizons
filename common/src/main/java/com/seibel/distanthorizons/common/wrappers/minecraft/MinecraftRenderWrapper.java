@@ -139,6 +139,11 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 #endif
 
+#if MC_VER > MC_26_3_0
+import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
+#endif
+
 /**
  * A singleton that contains everything
  * related to rendering in Minecraft.
@@ -541,6 +546,11 @@ public class MinecraftRenderWrapper implements IMinecraftRenderWrapper
 		return MC.gameRenderer.mainRenderTarget();
 		#endif
 	}
+	#endif
+
+	#if MC_VER > MC_26_3_0
+	public LevelRenderState getLevelRenderState() { return MC.gameRenderer.gameRenderState().levelRenderState; }
+	public SkyRenderer getSkyRenderer() { return MC.levelRenderer.skyRenderer(); }
 	#endif
 	
 	@Override

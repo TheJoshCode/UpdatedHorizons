@@ -4,7 +4,6 @@ package com.seibel.distanthorizons.common.render.blaze.wrappers;
 public class RenderPassWrapper {}
 #else
 
-import com.mojang.renderpearl.api.GpuFormat;
 import com.seibel.distanthorizons.common.render.blaze.util.BlazeDhVertexFormatUtil;
 import com.seibel.distanthorizons.common.render.blaze.wrappers.texture.IDhBlazeTexture;
 import com.seibel.distanthorizons.common.render.blaze.wrappers.uniform.BlazeUniformBufferWrapper;
@@ -41,6 +40,7 @@ import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import net.minecraft.client.renderer.RenderPassLayouts;
+import com.mojang.renderpearl.api.GpuFormat;
 #endif
 
 #if MC_VER <= MC_26_2_0
@@ -169,6 +169,8 @@ public class RenderPassWrapper implements AutoCloseable
 	}
 	
 	public void setUniform(String uniformName, BlazeUniformBufferWrapper uniformBuffer) { this.renderPass.setUniform(uniformName, uniformBuffer.getGpuBuffer()); }
+
+	public RenderPass getRenderPass() { return this.renderPass; }
 	
 	public void setPipeline(RenderPipeline pipeline) 
 	{

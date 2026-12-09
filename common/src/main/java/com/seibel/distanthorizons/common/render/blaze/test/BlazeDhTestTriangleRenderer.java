@@ -64,6 +64,11 @@ import com.seibel.distanthorizons.core.logging.DhLogger;
 import com.seibel.distanthorizons.core.logging.DhLoggerBuilder;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiTestTriangleRenderer;
 
+#if MC_VER > MC_26_3_0
+import com.seibel.distanthorizons.common.render.blaze.BlazeDhMetaRenderer;
+import com.seibel.distanthorizons.common.render.blaze.apply.BlazeDhMcCompositeRenderer;
+#endif
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
@@ -176,6 +181,23 @@ public class BlazeDhTestTriangleRenderer implements IDhApiTestTriangleRenderer
 	{
 		this.tryInit();
 		
+		#if MC_VER > MC_26_3_0
+		// MC 26.4 clears its color texture after this
+		BlazeDhMetaRenderer.INSTANCE.dhColorTextureWrapper.clearColor(0);
+
+		try (RenderPassWrapper renderPassWrapper = new RenderPassWrapper(
+			this::getRenderPassName,
+			BlazeDhMetaRenderer.INSTANCE.dhColorTextureWrapper,
+			BlazeDhMetaRenderer.INSTANCE.dhDepthTextureWrapper))
+		{
+			renderPassWrapper.setVertexBuffer(this.vboGpuBuffer);
+			renderPassWrapper.setPipeline(this.pipeline);
+			renderPassWrapper.draw(3);
+		}
+
+		BlazeDhMcCompositeRenderer.INSTANCE.enableCoverageAlpha();
+		BlazeDhMcCompositeRenderer.INSTANCE.uploadUniforms(apiRenderParams);
+		#else
 		this.mcColorTextureViewWrapper.tryWrap(MinecraftRenderWrapper.INSTANCE.getRenderTarget().getColorTexture());
 		this.mcDepthTextureViewWrapper.tryWrap(MinecraftRenderWrapper.INSTANCE.getRenderTarget().getDepthTexture());
 		
@@ -188,6 +210,7 @@ public class BlazeDhTestTriangleRenderer implements IDhApiTestTriangleRenderer
 			renderPassWrapper.setPipeline(this.pipeline);
 			renderPassWrapper.draw(3);
 		}
+		#endif
 	}
 	private String getRenderPassName() { return "distantHorizons:DhTestRenderer"; }
 	

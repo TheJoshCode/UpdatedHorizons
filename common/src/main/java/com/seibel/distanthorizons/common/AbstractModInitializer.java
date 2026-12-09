@@ -3,6 +3,7 @@ package com.seibel.distanthorizons.common;
 import com.seibel.distanthorizons.api.enums.config.EDhApiRenderingEngine;
 import com.seibel.distanthorizons.api.enums.config.quickOptions.EDhApiThreadPreset;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiTransparency;
+import com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiGeneratorPlan;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiAfterDhInitEvent;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeDhInitEvent;
 import com.seibel.distanthorizons.common.commands.CommandInitializer;
@@ -125,8 +126,11 @@ public abstract class AbstractModInitializer
 		
 		#if MC_VER < MC_1_21_9
 		// debug screen rendering handled via a mixin
-		#else
+		#elif MC_VER <= MC_26_3_0
 		DhDebugScreenEntry.register();
+		#else
+		// MC 26.4 moved debug entries into a client registry
+		this.registerDebugScreenEntry();
 		#endif
 		
 		this.subscribeClientStartedEvent(this::postInit);
@@ -189,6 +193,11 @@ public abstract class AbstractModInitializer
 			LOGGER.info(ModInfo.READABLE_NAME + " server Initialized at " + serverFolderPath);
 		});
 	}
+	
+	#if MC_VER <= MC_26_3_0
+	#else
+	protected abstract void registerDebugScreenEntry();
+	#endif
 	
 	//endregion
 	

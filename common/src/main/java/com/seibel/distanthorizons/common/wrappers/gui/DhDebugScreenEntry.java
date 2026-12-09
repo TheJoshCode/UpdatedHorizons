@@ -82,8 +82,9 @@ public class DhDebugScreenEntry implements net.minecraft.client.gui.components.d
 			new DhDebugScreenEntry()
 		);
 		#else
-		// MC 26.4 moved debug entries into a client registry,
-		// Fabric delays freezing it until after mod initialization
+		// MC 26.4 moved debug entries into a client registry.
+		// Fabric delays freezing it until after mod initialization, so this works there.
+		// NeoForge freezes it earlier, so NeoforgeMain registers via RegisterEvent instead.
 		Registry.register(
 			BuiltInClientRegistries.DEBUG_SCREEN_ENTRY,
 			// The id, this will be displayed on the options screen
