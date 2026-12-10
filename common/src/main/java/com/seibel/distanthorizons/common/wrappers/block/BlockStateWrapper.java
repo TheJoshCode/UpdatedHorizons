@@ -774,9 +774,28 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		
 		// model offset //
 		{
-			#if MC_VER <= MC_1_12_2
+			#if MC_VER <= MC_1_7_10
 			this.maxHorizontalModelOffset = 0;
 			this.maxVerticalModelOffset = 0;
+			#elif MC_VER <= MC_1_12_2
+			float maxHorizontalOffset = 0;
+			float maxVerticalOffset = 0;
+			// Uses the hardcoded maximum values that net.minecraft.block.Block.getOffset uses in 1.12.2.
+			// This prevents calling getOffset(), which requires an IBlockAccess, but can lead to an incorrect (too small) offset if modded blocks override the method
+			if (this.blockState != null)
+			{
+				Block.EnumOffsetType offsetType = this.blockState.getBlock().getOffsetType();
+				if (offsetType != Block.EnumOffsetType.NONE)
+				{
+					maxHorizontalOffset = 0.25f;
+					if (offsetType == Block.EnumOffsetType.XYZ)
+					{
+						maxVerticalOffset = 0.2f;
+					}
+				}
+			}
+			this.maxHorizontalModelOffset = maxHorizontalOffset;
+			this.maxVerticalModelOffset = maxVerticalOffset;
 			#else
 			Vec3 largestOffset = Vec3.ZERO;
 			if (this.blockState != null)
