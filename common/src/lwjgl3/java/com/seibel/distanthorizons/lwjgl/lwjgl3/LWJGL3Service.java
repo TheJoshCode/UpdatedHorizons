@@ -793,6 +793,11 @@ public class LWJGL3Service implements ILWJGLService
     }
 
     @Override
+    public void glTexBuffer(int target, int internalFormat, int buffer) {
+        GL31C.glTexBuffer(target, internalFormat, buffer);
+    }
+
+    @Override
     public int glGetTexLevelParameteri(int target, int level, int pname) {
         return GL11C.glGetTexLevelParameteri(target, level, pname);
     }

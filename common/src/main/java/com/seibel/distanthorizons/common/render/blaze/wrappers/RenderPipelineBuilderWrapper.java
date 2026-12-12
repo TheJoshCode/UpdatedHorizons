@@ -39,6 +39,11 @@ import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 #endif
 
+#if MC_VER <= MC_26_1_2
+import com.mojang.blaze3d.textures.TextureFormat;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+#endif
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -173,6 +178,24 @@ public class RenderPipelineBuilderWrapper
 		return this;
 	}
 	
+	private final ArrayList<String> texelBufferNames = new ArrayList<>();
+	public RenderPipelineBuilderWrapper withTexelBuffer(String name)
+	{
+		#if MC_VER <= MC_26_1_2
+		this.blazePipelineBuilder.withUniform(name, UniformType.TEXEL_BUFFER, TextureFormat.RGBA8);
+		#else
+		this.texelBufferNames.add(name);
+		#endif
+
+		return this;
+	}
+
+	public RenderPipelineBuilderWrapper withShaderDefine(String name)
+	{
+		this.blazePipelineBuilder.withShaderDefine(name);
+		return this;
+	}
+
 	private VertexFormat vertexFormat = null;
 	public RenderPipelineBuilderWrapper withVertexFormat(VertexFormat vertexFormat)
 	{
@@ -337,7 +360,9 @@ public class RenderPipelineBuilderWrapper
 					throw new UnsupportedOperationException("No vertex mode defined for type ["+this.vertexMode+"].");
 			}
 			
-			this.blazePipelineBuilder.withVertexFormat(vertexFormat, blazeVertexMode);
+			// quad records have no vertex data
+			VertexFormat blazeVertexFormat = (this.vertexFormat != null) ? this.vertexFormat : DefaultVertexFormat.EMPTY;
+			this.blazePipelineBuilder.withVertexFormat(blazeVertexFormat, blazeVertexMode);
 			#else
 			
 			PrimitiveTopology primitiveTopology;
@@ -357,7 +382,11 @@ public class RenderPipelineBuilderWrapper
 					throw new UnsupportedOperationException("No PrimitiveTopology defined for type ["+this.vertexMode+"].");
 			}
 			
-			this.blazePipelineBuilder.withVertexBinding(0, vertexFormat);
+			// quad records have no vertex data
+			if (this.vertexFormat != null)
+			{
+				this.blazePipelineBuilder.withVertexBinding(0, this.vertexFormat);
+			}
 			this.blazePipelineBuilder.withPrimitiveTopology(primitiveTopology);
 			
 			#endif
@@ -384,6 +413,11 @@ public class RenderPipelineBuilderWrapper
 			for (String name : this.uniformBufferNames)
 			{
 				bindGroupBuilder.withUniform(name, UniformType.UNIFORM_BUFFER);
+			}
+
+			for (String name : this.texelBufferNames)
+			{
+				bindGroupBuilder.withUniform(name, UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_UINT);
 			}
 			
 			BindGroupLayout bindGroup = bindGroupBuilder.build();

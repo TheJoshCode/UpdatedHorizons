@@ -113,6 +113,8 @@ public class ClientBlockStateTextureCache
 	/** the tile corner each vertex gets in {@link #bakeQuadTexture} */
 	private static final float[] QUAD_TILE_U_BY_VERTEX = { 0, 0, 1, 1 };
 	private static final float[] QUAD_TILE_V_BY_VERTEX = { 0, 1, 1, 0 };
+	/** how far a quad corner may be from the block's face and still be on it */
+	private static final float BLOCK_FACE_TOLERANCE = 0.0001f;
 	
 	/**
 	 * Methods using MC's "RandomSource" object aren't thread safe <br>
@@ -256,10 +258,29 @@ public class ClientBlockStateTextureCache
 			return;
 		}
 		
+		EDhDirection quadCullDirection = (cullDirection != null && isOnBlockFace(geometry, cullDirection)) ? cullDirection : null;
+		
 		modelQuads.add(new DhBlockModelQuad(
 			geometry.xByVertex, geometry.yByVertex, geometry.zByVertex,
 			uByVertex, vByVertex,
-			texture, cullDirection, geometry.tinted, geometry.shadeDirectionOverride, ambientOcclusion));
+			texture, quadCullDirection, geometry.tinted, geometry.shadeDirectionOverride, ambientOcclusion));
+	}
+	
+	/** True if every corner is on the block's face on that side, only those can be hidden by the neighbor */
+	private static boolean isOnBlockFace(QuadGeometry geometry, EDhDirection side)
+	{
+		float[] positions = (side.axis == EDhDirection.Axis.X) ? geometry.xByVertex
+			: (side.axis == EDhDirection.Axis.Y) ? geometry.yByVertex
+			: geometry.zByVertex;
+		float face = (side.axisDirection == EDhDirection.AxisDirection.POSITIVE) ? 1.0f : 0.0f;
+		for (float position : positions)
+		{
+			if (Math.abs(position - face) > BLOCK_FACE_TOLERANCE)
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 	
 	/** Quads on textures bigger than a tile */

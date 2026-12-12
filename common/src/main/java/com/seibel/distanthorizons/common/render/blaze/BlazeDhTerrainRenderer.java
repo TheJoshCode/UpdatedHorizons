@@ -18,13 +18,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 #endif
 
 #if MC_VER <= MC_26_2_0
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 #elif MC_VER <= MC_26_3_0
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 #else
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 #endif
 
@@ -37,8 +34,6 @@ import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeR
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam;
 import com.seibel.distanthorizons.api.objects.math.DhApiVec3i;
 import com.seibel.distanthorizons.api.objects.util.IDhApiReadOnlyList;
-import com.seibel.distanthorizons.common.render.blaze.util.BlazeDhVertexFormatUtil;
-import com.seibel.distanthorizons.common.render.blaze.wrappers.BlazeVertexFormatBuilder;
 import com.seibel.distanthorizons.common.render.blaze.wrappers.RenderPassWrapper;
 import com.seibel.distanthorizons.common.render.blaze.wrappers.RenderPipelineBuilderWrapper;
 import com.seibel.distanthorizons.common.render.blaze.wrappers.texture.BlazeBlockTextureAtlas;
@@ -46,6 +41,7 @@ import com.seibel.distanthorizons.common.render.blaze.wrappers.texture.BlazeText
 import com.seibel.distanthorizons.common.render.blaze.wrappers.texture.BlazeTextureWrapper;
 import com.seibel.distanthorizons.common.render.blaze.wrappers.uniform.BlazeLodUniformBufferWrapper;
 import com.seibel.distanthorizons.common.render.blaze.wrappers.buffer.BlazeVertexBufferWrapper;
+import com.seibel.distanthorizons.common.render.blaze.wrappers.buffer.BlazeModelQuadTable;
 import com.seibel.distanthorizons.common.render.blaze.wrappers.uniform.BlazeUniformBufferWrapper;
 import com.seibel.distanthorizons.common.wrappers.misc.LightMapWrapper;
 import com.seibel.distanthorizons.core.config.Config;
@@ -131,6 +127,17 @@ public class BlazeDhTerrainRenderer implements IDhApiTerrainRenderer
 			
 			pipelineBuilder.withSampler("uLightMap");
 			pipelineBuilder.withSampler("uBlockAtlas");
+			pipelineBuilder.withTexelBuffer("uQuadRecords");
+			pipelineBuilder.withTexelBuffer("uModelQuadTable");
+
+			#if MC_VER <= MC_26_1_2
+			// only 8 bit texel buffer formats exist
+			pipelineBuilder.withShaderDefine("DH_RGBA8_TEXEL_BUFFERS");
+			#endif
+			#if MC_VER > MC_26_2_0
+			// MC 26.3+ compiles shaders with shaderc
+			pipelineBuilder.withShaderDefine("DH_COMPILED_WITH_SHADERC");
+			#endif
 			
 			pipelineBuilder.withVertexShader("terrain/blaze/vert");
 			pipelineBuilder.withFragmentShader("terrain/blaze/frag");
@@ -138,15 +145,6 @@ public class BlazeDhTerrainRenderer implements IDhApiTerrainRenderer
 			pipelineBuilder.withUniformBuffer("vertUniqueUniformBlock");
 			pipelineBuilder.withUniformBuffer("vertSharedUniformBlock");
 			pipelineBuilder.withUniformBuffer("fragUniformBlock");
-			
-			VertexFormat vertexFormat = new BlazeVertexFormatBuilder()
-				.add("vPositionAndMeta", BlazeDhVertexFormatUtil.SHORT_XYZ_POS_AND_W_META)
-				.add("vColor", BlazeDhVertexFormatUtil.RGBA_UBYTE_COLOR)
-				.add("materialNormalTile", BlazeDhVertexFormatUtil.MATERIAL_NORMAL_TILE)
-				.add("offsetData", BlazeDhVertexFormatUtil.OFFSET_DATA)
-				.add("uvNormal", BlazeDhVertexFormatUtil.UV_NORMAL)
-				.build();
-			pipelineBuilder.withVertexFormat(vertexFormat);
 			
 			pipelineBuilder.withVertexMode(RenderPipelineBuilderWrapper.EDhVertexMode.TRIANGLES);
 		}
@@ -311,6 +309,7 @@ public class BlazeDhTerrainRenderer implements IDhApiTerrainRenderer
 					BlazeTextureWrapper blockTextureAtlas = BlazeBlockTextureAtlas.INSTANCE.getTextureWrapper();
 					renderPassWrapper.bindTexture("uBlockAtlas", blockTextureAtlas);
 					DhApiRenderProxy.activeBlazeDhBlockRatioAtlasTextureWrapper = blockTextureAtlas;
+					renderPassWrapper.setTexelBuffer("uModelQuadTable", BlazeModelQuadTable.INSTANCE.getGpuBuffer());
 					
 					// set pipeline
 					renderPassWrapper.setPipeline(opaquePass ? this.opaquePipeline : this.transparentPipeline);
@@ -385,7 +384,7 @@ public class BlazeDhTerrainRenderer implements IDhApiTerrainRenderer
 							}
 							
 							renderPassWrapper.setIndexBuffer(bufferWrapper.getIndexGpuBuffer());
-							renderPassWrapper.setVertexBuffer(bufferWrapper.vertexGpuBuffer);
+							renderPassWrapper.setTexelBuffer("uQuadRecords", bufferWrapper.vertexGpuBuffer);
 							
 							if (!bufferWrapper.vertexGpuBuffer.isClosed())
 							{

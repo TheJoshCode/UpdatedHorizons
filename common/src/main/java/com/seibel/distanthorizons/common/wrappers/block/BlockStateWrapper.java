@@ -51,6 +51,8 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import com.seibel.distanthorizons.core.wrapperInterfaces.block.ILodBlockLookup;
 import net.minecraft.block.properties.IProperty;
+import net.minecraftforge.common.property.IExtendedBlockState;
+import net.minecraftforge.common.property.IUnlistedProperty;
 import net.minecraftforge.fluids.IFluidBlock;
 import net.minecraftforge.fluids.BlockFluidBase;
 import net.minecraftforge.fluids.BlockFluidFinite;
@@ -129,6 +131,7 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	public static final String RESOURCE_LOCATION_SEPARATOR = ":";
 	/** example "minecraft:water_STATE_{level:0}" */
 	public static final String STATE_STRING_SEPARATOR = "_STATE_";
+	public static final String EXTRA_STATE_STRING_SEPARATOR = "_EXTRA_";
 	
 	
 	// must be defined before AIR, otherwise a null pointer will be thrown
@@ -138,6 +141,7 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	public static final ConcurrentHashMap<Integer, BlockStateWrapper> WRAPPER_BY_BLOCK_ID_AND_META = new ConcurrentHashMap<>();
 	#elif MC_VER <= MC_1_12_2
 	public static final ConcurrentHashMap<IBlockState, BlockStateWrapper> WRAPPER_BY_BLOCK_STATE = new ConcurrentHashMap<>();
+	public static final ConcurrentHashMap<String, BlockStateWrapper> WRAPPER_BY_EXTENDED_SERIAL = new ConcurrentHashMap<>();
 	#else
     public static final ConcurrentHashMap<BlockState, BlockStateWrapper> WRAPPER_BY_BLOCK_STATE = new ConcurrentHashMap<>();
 	#endif
@@ -155,7 +159,7 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	
 	
 	// static blocks //
-	//region
+	//region static blocks
 	
 	public static final String AIR_STRING = "AIR";
 	public static final BlockStateWrapper AIR = new BlockStateWrapper(null, null, null);
@@ -218,6 +222,8 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	/** how {@link #resolveRenderState} handles this state, null until it's first needed */
 	@Nullable
 	private volatile ERenderResolve renderResolve = null;
+	@Nullable
+	private final DhApiBlockStateWrapperCreatedEvent.EventParam overrideEventParam;
 	#endif
 	/** indexed by {@link EDhDirection#faceIndex} */
 	private final boolean[] isFaceFullByFaceIndex = new boolean[6];
@@ -236,7 +242,7 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	//==============//
 	// constructors //
 	//==============//
-	//region
+	//region constructors
 	
 	
 	#if MC_VER <= MC_1_7_10
@@ -434,9 +440,16 @@ public class BlockStateWrapper implements IBlockStateWrapper
 			this.wrappedMcObject = null;
 		}
 		#endif
-		this.serialString = serialize(blockState, levelWrapper);
+		String baseSerial = serialize(blockState, levelWrapper);
+		#if MC_VER > MC_1_7_10 && MC_VER <= MC_1_12_2
+		this.overrideEventParam = overrideEventParam;
+		String extendedValues = (blockState instanceof IExtendedBlockState) ? serializeExtendedValues((IExtendedBlockState) blockState) : null;
+		this.serialString = (extendedValues != null) ? baseSerial + EXTRA_STATE_STRING_SEPARATOR + extendedValues : baseSerial;
+		#else
+		this.serialString = baseSerial;
+		#endif
 		this.hashCode = Objects.hash(this.serialString);
-		String lowerCaseSerial = this.serialString.toLowerCase();
+		String lowerCaseSerial = baseSerial.toLowerCase();
 		
 		
 		
@@ -1332,7 +1345,7 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	//====================//
 	// LodBuilder methods //
 	//====================//
-	//region
+	//region LodBuilder methods
 	
 	/**
 	 * Each of the following methods require
@@ -1408,7 +1421,7 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	//======================//
 	// static block getters //
 	//======================//
-	//region
+	//region static block getters
 	
 	public static BlockStateWrapper getWaterBlockStateWrapper(ILevelWrapper levelWrapper)
 	{
@@ -1485,7 +1498,7 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	//=====================//
 	// lod builder helpers //
 	//=====================//
-	//region
+	//region lod builder helpers
 	
 	private static ObjectOpenHashSet<IBlockStateWrapper> getAllBlockWrappers(ConfigEntry<String> config, ObjectOpenHashSet<String> baseResourceLocations, ILevelWrapper levelWrapper)
 	{
@@ -1591,7 +1604,7 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	//=================//
 	// wrapper methods //
 	//=================//
-	//region
+	//region wrapper methods
 	
 	@Override
 	public int getOpacity() { return this.opacity; }
@@ -1766,17 +1779,17 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	//endregion
 	
 	
-	
-	#if MC_VER > MC_1_7_10 && MC_VER <= MC_1_12_2
 	//========================//
+	//      MC 1.7/1.12       //
 	// render state resolving //
 	//========================//
-	//region
+	//region MC 1.7/1.12 render state resolving
+	#if MC_VER > MC_1_7_10 && MC_VER <= MC_1_12_2
 	
 	@Override
 	public boolean needsRenderResolve() { return this.getRenderResolve() == ERenderResolve.NEEDS_NEIGHBORS; }
 	
-	/** getActualState again, with the neighbors from the LOD data instead of the chunk the state was stored from */
+	/** getActualState and getExtendedState again, with the neighbors from the LOD data instead of the chunk the state was stored from */
 	@Override
 	public IBlockStateWrapper resolveRenderState(ILodBlockLookup lookup, int blockX, int blockY, int blockZ)
 	{
@@ -1788,9 +1801,11 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		BlockPos pos = new BlockPos(blockX, blockY, blockZ);
 		LodBlockAccess blockAccess = new LodBlockAccess(lookup, this.blockState, pos);
 		IBlockState renderState;
+		IBlockState extendedState;
 		try
 		{
 			renderState = this.blockState.getActualState(blockAccess, pos);
+			extendedState = renderState.getBlock().getExtendedState(renderState, blockAccess, pos);
 		}
 		catch (Exception e)
 		{
@@ -1812,7 +1827,50 @@ public class BlockStateWrapper implements IBlockStateWrapper
 			return this;
 		}
 		
-		return fromBlockState(renderState, lookup.getLevelWrapper());
+		return fromRenderState(renderState, extendedState, lookup.getLevelWrapper());
+	}
+	
+	private static BlockStateWrapper fromRenderState(IBlockState renderState, IBlockState extendedState, ILevelWrapper levelWrapper)
+	{
+		BlockStateWrapper baseWrapper = fromBlockState(renderState, levelWrapper);
+		String extendedValues = (extendedState instanceof IExtendedBlockState) ? serializeExtendedValues((IExtendedBlockState) extendedState) : null;
+		if (extendedValues == null)
+		{
+			return baseWrapper;
+		}
+		
+		String serial = baseWrapper.serialString + EXTRA_STATE_STRING_SEPARATOR + extendedValues;
+		BlockStateWrapper existingWrapper = WRAPPER_BY_EXTENDED_SERIAL.get(serial);
+		if (existingWrapper != null)
+		{
+			return existingWrapper;
+		}
+		
+		BlockStateWrapper newWrapper = new BlockStateWrapper(extendedState, levelWrapper, baseWrapper.overrideEventParam);
+		existingWrapper = WRAPPER_BY_EXTENDED_SERIAL.putIfAbsent(serial, newWrapper);
+		return (existingWrapper != null) ? existingWrapper : newWrapper;
+	}
+	
+	@Nullable
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private static String serializeExtendedValues(IExtendedBlockState extendedState)
+	{
+		StringBuilder builder = new StringBuilder("{");
+		for (Map.Entry<IUnlistedProperty<?>, Optional<?>> entry : extendedState.getUnlistedProperties().entrySet())
+		{
+			if (!entry.getValue().isPresent())
+			{
+				continue;
+			}
+			
+			if (builder.length() > 1)
+			{
+				builder.append(",");
+			}
+			IUnlistedProperty property = entry.getKey();
+			builder.append(property.getName()).append(":").append(property.valueToString(entry.getValue().get()));
+		}
+		return (builder.length() > 1) ? builder.append("}").toString() : null;
 	}
 	
 	private ERenderResolve getRenderResolve()
@@ -1826,7 +1884,7 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		return renderResolve;
 	}
 	/** 
-	 * Calls getActualState once with only air around the block to see what it reads. <br>
+	 * Calls getActualState and getExtendedState once with only air around the block to see what they read. <br>
 	 * Whether vanilla blocks read their neighbors only depends on their own state, never on what a read returned.
 	 */
 	private ERenderResolve probeRenderResolve()
@@ -1839,7 +1897,8 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		LodBlockAccess probe = new LodBlockAccess(null, this.blockState, BlockPos.ORIGIN);
 		try
 		{
-			this.blockState.getActualState(probe, BlockPos.ORIGIN);
+			IBlockState actualState = this.blockState.getActualState(probe, BlockPos.ORIGIN);
+			actualState.getBlock().getExtendedState(actualState, probe, BlockPos.ORIGIN);
 		}
 		catch (Exception e)
 		{
@@ -1863,12 +1922,15 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		NEEDS_TE,
 	}
 	
-	//endregion
 	#endif
+	//endregion MC 1.7/1.12 render state resolving
+	
+	
+	
 	//=======================//
 	// serialization methods //
 	//=======================//
-	//region
+	//region serialization methods
 	
 	#if MC_VER <= MC_1_12_2
 	private static String serialize(IBlockState blockState, ILevelWrapper levelWrapper)
@@ -2230,14 +2292,14 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	}
 	#endif
 	
-	//endregion
+	//endregion serialization methods
 	
 	
 	
 	//================//
 	// base overrides //
 	//================//
-	//region
+	//region base overrides
 	
 	@Override
 	public boolean equals(Object obj)
@@ -2263,7 +2325,7 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	@Override
 	public String toString() { return this.getSerialString(); }
 	
-	//endregion
+	//endregion base overrides
 	
 	
 	
