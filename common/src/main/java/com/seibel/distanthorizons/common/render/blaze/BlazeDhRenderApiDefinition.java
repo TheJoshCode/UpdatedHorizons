@@ -60,7 +60,7 @@ public class BlazeDhRenderApiDefinition extends AbstractDhApiRenderDefinition
 	public boolean isNativeRenderer() { return false; }
 	
 	@Override
-	public EDhApiTerrainVertexFormat getTerrainVertexFormat() { return EDhApiTerrainVertexFormat.POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META; }
+	public EDhApiTerrainVertexFormat getTerrainVertexFormat() { return EDhApiTerrainVertexFormat.INDEXED_POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META; }
 	
 	@Override
 	public int getPriority() { return IOverrideInjector.CORE_PRIORITY; }

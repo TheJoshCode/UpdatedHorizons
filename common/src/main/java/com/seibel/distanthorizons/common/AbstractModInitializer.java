@@ -149,7 +149,7 @@ public abstract class AbstractModInitializer
 		
 		this.initializeModCompat();
 		
-		#if MC_VER >= MC_26_4_0
+		#if MC_VER >= MC_26_4_1
 		this.initConfig();
 		setUnsupportedConfigsBasedOnMcVersion();
 		#endif
@@ -157,7 +157,7 @@ public abstract class AbstractModInitializer
 		LOGGER.info(ModInfo.READABLE_NAME + " server Initialized, adding event subscribers...");
 		#if MC_VER > MC_1_12_2
 		CommandInitializer commandInitializer = new CommandInitializer();
-		#if MC_VER >= MC_26_4_0
+		#if MC_VER >= MC_26_4_1
 		commandInitializer.onServerReady();
 		#endif
 		this.subscribeRegisterCommandsEvent(commandInitializer::initCommands);
@@ -167,7 +167,7 @@ public abstract class AbstractModInitializer
 		{
 			MinecraftServerWrapper.INSTANCE.dedicatedServer = (DedicatedServer)server;
 			
-			#if MC_VER < MC_26_4_0
+			#if MC_VER < MC_26_4_1
 			this.initConfig();
 			setUnsupportedConfigsBasedOnMcVersion();
 			#endif
@@ -177,7 +177,7 @@ public abstract class AbstractModInitializer
 			
 			#if MC_VER <= MC_1_12_2
 			((ServerCommandManager) server.getCommandManager()).registerCommand(CommandInitializer.initCommands());
-			#elif MC_VER < MC_26_4_0
+			#elif MC_VER < MC_26_4_1
 			commandInitializer.onServerReady();
 			#endif
 			

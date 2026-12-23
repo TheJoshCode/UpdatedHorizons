@@ -62,7 +62,7 @@ public class MinecraftServerWrapper extends AbstractMinecraftSharedWrapper
 	{
 		if (this.dedicatedServer == null)
 		{
-			#if MC_VER >= MC_26_4_0
+			#if MC_VER >= MC_26_4_1
 			// hack to allow initializing config for commands earlier
 			return new File("");
 			#else
