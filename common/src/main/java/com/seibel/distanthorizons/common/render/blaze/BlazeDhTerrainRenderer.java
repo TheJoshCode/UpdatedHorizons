@@ -130,8 +130,9 @@ public class BlazeDhTerrainRenderer implements IDhApiTerrainRenderer
 			pipelineBuilder.withSampler("uQuadRecords");
 			pipelineBuilder.withTexelBuffer("uModelQuadTable");
 
-			#if MC_VER <= MC_26_1_2
-			// only 8 bit color formats exist
+			#if MC_VER <= MC_26_2_0
+			// MC 26.1 and older: only 8 bit color formats exist
+			// MC 26.2: see BlazeTextureWrapper.createQuadRecords()
 			pipelineBuilder.withShaderDefine("DH_RGBA8_FORMATS");
 			#endif
 			#if MC_VER > MC_26_2_0
