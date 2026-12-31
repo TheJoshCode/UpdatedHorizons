@@ -34,6 +34,7 @@ import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeR
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam;
 import com.seibel.distanthorizons.api.objects.math.DhApiVec3i;
 import com.seibel.distanthorizons.api.objects.util.IDhApiReadOnlyList;
+import com.seibel.distanthorizons.common.render.blaze.postProcessing.BlazeDhFogRenderer;
 import com.seibel.distanthorizons.common.render.blaze.wrappers.RenderPassWrapper;
 import com.seibel.distanthorizons.common.render.blaze.wrappers.RenderPipelineBuilderWrapper;
 import com.seibel.distanthorizons.common.render.blaze.wrappers.texture.BlazeBlockTextureAtlas;
@@ -275,6 +276,9 @@ public class BlazeDhTerrainRenderer implements IDhApiTerrainRenderer
 					dhNearClipDistance += 16f;
 				}
 				
+				// transparent LODs are drawn after the fog pass
+				boolean applyFog = !opaquePass && renderEventParam.transparentLodsApplyFog;
+				
 				
 				// upload data //
 				this.fragUniformBufferWrapper
@@ -284,6 +288,9 @@ public class BlazeDhTerrainRenderer implements IDhApiTerrainRenderer
 					.putInt(Config.Client.Advanced.Graphics.NoiseTexture.noiseDropoff.get()) // uNoiseDropoff
 					.putInt(Config.Client.Advanced.Graphics.Quality.ditherDhFade.get() ? 1 : 0) // uDitherDhRendering
 					.putInt(Config.Client.Advanced.Graphics.NoiseTexture.enableNoiseTexture.get() ? 1 : 0) // uNoiseEnabled
+					.putInt(applyFog ? 1 : 0) // uApplyFog
+				;
+				BlazeDhFogRenderer.putFogUniforms(this.fragUniformBufferWrapper, renderEventParam, renderEventParam.fogRenderParam)
 					.finishAndUpload()
 				;
 			}
